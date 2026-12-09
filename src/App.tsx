@@ -1,0 +1,12 @@
+import { lazy, Suspense, useState } from 'react';
+import { CoatHanger, InstagramLogo, List, X } from '@phosphor-icons/react';
+import { config } from './config';
+import type { Product } from './data';
+import ClothingRail from './components/ClothingRail';
+import FittingRoom from './components/FittingRoom';
+import { Catalog, GlassEditorial, Manifesto } from './components/Editorial';
+const ProductDialog=lazy(()=>import('./components/ProductDialog'));
+export default function App(){
+  const [product,setProduct]=useState<Product|null>(null),[menu,setMenu]=useState(false);
+  return <><a className="skip-link" href="#arara">Pular para a coleção</a><header className="site-header"><a className="wordmark" href="#arara" aria-label="CULT FOUR, início">{config.logo?<img src={config.logo} alt="CULT FOUR"/>:config.brand}</a><nav className={menu?'open':''} aria-label="Navegação principal">{[['#provador','Looks'],['#colecao','Coleção'],['#editorial','Editorial'],['#sobre','Sobre']].map(([href,label])=><a key={href} href={href} onClick={()=>setMenu(false)}>{label}</a>)}</nav><div className="header-actions"><a className="icon-button" href="#colecao" aria-label="Explorar as três camisetas"><CoatHanger size={23}/></a><button className="icon-button menu-toggle" aria-label={menu?'Fechar navegação':'Abrir navegação'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X size={24}/>:<List size={24}/>}</button></div></header><main><ClothingRail onOpen={setProduct}/><FittingRoom onOpen={setProduct}/><Manifesto/><GlassEditorial onOpen={setProduct}/><Catalog onOpen={setProduct}/></main><footer className="site-footer"><div className="footer-top"><h2>O ESSENCIAL<br/>FICA.</h2><div><p>Coleção</p><a href="#arara">Arara interativa</a><a href="#provador">Provador</a><a href="#colecao">Camisetas</a></div><div><p>Encontre a CULT FOUR</p><a href={config.instagram} target="_blank" rel="noreferrer">Instagram <InstagramLogo size={16}/></a><a href="#sobre">Sobre a marca</a><a href="#arara">Voltar ao início</a></div></div><div className="footer-bottom"><span>© 2026 CULT FOUR</span><span>Catálogo demonstrativo. Imagens ilustrativas.</span></div><p className="footer-wordmark" aria-hidden="true">CULT FOUR</p></footer>{product&&<Suspense fallback={<div className="loading-product" role="status">Abrindo produto…</div>}><ProductDialog key={product.id} product={product} onClose={()=>setProduct(null)}/></Suspense>}</>;
+}

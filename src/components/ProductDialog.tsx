@@ -1,0 +1,17 @@
+import { useEffect, useRef, useState } from 'react';
+import { m as motion, useReducedMotion } from 'motion/react';
+import { ArrowClockwise, Check, WhatsappLogo, X } from '@phosphor-icons/react';
+import type { Product } from '../data';
+import { formatPrice } from '../data';
+import { config, purchaseLink } from '../config';
+import { Garment } from './Garment';
+export default function ProductDialog({product,onClose}:{product:Product;onClose:()=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [back,setBack]=useState(false),[size,setSize]=useState('M'),[demo,setDemo]=useState(false),[copied,setCopied]=useState(false);
+  const start=useRef<number|null>(null);const reduce=useReducedMotion();
+  const link=purchaseLink(product.name,size,formatPrice(product.price));
+  const message=`Olá, CULT FOUR! Tenho interesse na ${product.name}, tamanho ${size}, cor preta, por ${formatPrice(product.price)}. Gostaria de confirmar a disponibilidade.`;
+  useEffect(()=>{dialog.current?.showModal();const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old;};},[]);
+  function buy(){if(link)window.open(link,'_blank','noopener,noreferrer');else setDemo(true);}
+  return <dialog ref={dialog} className="product-dialog" onClose={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose();}} aria-labelledby="product-title"><div className="dialog-layout"><button className="dialog-close icon-button" aria-label="Fechar produto" onClick={onClose}><X size={24}/></button><div className="dialog-visual"><span className="eyebrow">{back?'COSTAS':'FRENTE'}</span><div className="product-turntable" onPointerDown={e=>{start.current=e.clientX;}} onPointerUp={e=>{if(start.current!==null&&Math.abs(e.clientX-start.current)>35)setBack(!back);start.current=null;}}><motion.div className="turntable-plane" animate={{rotateY:back?180:0}} transition={{duration:reduce?0:.65,ease:[.22,1,.36,1]}}><div className="product-face"><Garment product={product}/></div><div className="product-face back-face"><Garment product={product} back/></div></motion.div></div><button className="flip-button" onClick={()=>setBack(!back)}><ArrowClockwise size={19}/>{back?'Ver frente':'Ver costas'}</button></div><div className="dialog-details"><p className="eyebrow">CULT FOUR / ESSENCIAIS</p><h2 id="product-title">{product.name}</h2><p className="dialog-price">{formatPrice(product.price)}</p><p className="product-description">{product.description}</p><p className="color-line"><span/>Preto</p><fieldset className="sizes"><legend>Tamanho</legend>{product.sizes.map(s=><button key={s} type="button" aria-pressed={size===s} onClick={()=>{setSize(s);setDemo(false);setCopied(false);}}>{s}</button>)}</fieldset><p className="availability"><Check size={15}/>{product.availability} no catálogo demonstrativo</p><button className="solid-button purchase-button" onClick={buy} disabled={product.availability!=='Disponível'}><WhatsappLogo size={20}/>{link?'Consultar no WhatsApp':'Simular pedido no WhatsApp'}</button>{!config.whatsapp&&<small className="demo-note">Modo demonstração. Nenhuma mensagem será enviada.</small>}{demo&&<div className="demo-order" role="status"><strong>Prévia do pedido</strong><p>{message}</p><button className="text-link" onClick={async()=>{try{await navigator.clipboard.writeText(message);setCopied(true);}catch{setCopied(false);}}}>{copied?'Mensagem copiada':'Copiar mensagem'}</button></div>}</div></div></dialog>;
+}
