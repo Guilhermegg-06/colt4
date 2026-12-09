@@ -78,7 +78,7 @@ test('hover abre a peça, desloca vizinhas e arraste move o cabide',async({page}
 
 test('movimento reduzido mantém navegação e frente/costas acessíveis',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
-  await expect(page.getByRole('button',{name:'Reproduzir looks'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:/Reproduzir looks|Pausar looks/})).toHaveCount(0);
   await page.getByTestId('hanger-4').focus();await page.keyboard.press('Enter');
   await page.getByRole('button',{name:'Ver costas',exact:true}).click();
   await expect(page.getByRole('button',{name:'Ver frente',exact:true})).toBeVisible();
