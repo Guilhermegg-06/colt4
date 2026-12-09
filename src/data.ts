@@ -1,8 +1,10 @@
+import type { AttributeValues,CatalogProduct,ProductVariant } from './domain/contracts';
 export type Product = {
   id: string; name: string; price: number;
   images: { front: string; back: string; look: string; lookPosition: string };
   description: string; availability: 'Disponível' | 'Indisponível';
   fit: string; sizes: readonly string[]; silhouette: 'regular' | 'oversized' | 'cropped';
+  imageMode?:'atlas'|'photo'; categoryId?:string; record?:CatalogProduct; variants?:ProductVariant[]; attributes?:AttributeValues;
 };
 const images = { front:'/assets/black-tee-atlas.webp', back:'/assets/black-tee-atlas.webp', look:'/assets/looks-atlas.webp' };
 export const products: readonly Product[] = [

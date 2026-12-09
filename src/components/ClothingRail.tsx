@@ -3,7 +3,8 @@ import type { PointerEvent } from 'react';
 import { m as motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import type { MotionValue } from 'motion/react';
 import { ArrowDown, HandGrabbing } from '@phosphor-icons/react';
-import { railProducts, formatPrice } from '../data';
+import { formatPrice } from '../data';
+import { useStorefront } from '../services/storefront';
 import type { Product } from '../data';
 import { Garment } from './Garment';
 
@@ -68,6 +69,8 @@ function RailPiece({product,index,active,scale,dragPosition,onActive,onOpen}:{pr
   </motion.div>;
 }
 export default function ClothingRail({onOpen}:{onOpen:(p:Product)=>void}) {
+  const {railProducts,snapshot,isDemo}=useStorefront();
+  const hero=snapshot.site_content.find(c=>c.section_key==='hero')?.content;
   const viewport=useRef<HTMLDivElement>(null);
   const [scale,setScale]=useState(()=>Math.max(.7,document.documentElement.clientWidth/1000));
   const [active,setActive]=useState<number|null>(4);
@@ -80,7 +83,7 @@ export default function ClothingRail({onOpen}:{onOpen:(p:Product)=>void}) {
   useEffect(()=>{if(viewport.current&&viewport.current.clientWidth<700)viewport.current.scrollLeft=448*scale-viewport.current.clientWidth/2;},[scale]);
   const current=active===null?null:railProducts[active];
   return <section id="arara" className="rail-hero" aria-labelledby="hero-title">
-    <div className="rail-heading"><p className="eyebrow">COLEÇÃO ESSENCIAL</p><h1 id="hero-title">ESSENCIAIS EM PRETO.</h1></div>
+    <div className="rail-heading"><p className="eyebrow">{typeof hero?.eyebrow==='string'?hero.eyebrow:'COLEÇÃO ESSENCIAL'}</p><h1 id="hero-title">{typeof hero?.title==='string'?hero.title:'ESSENCIAIS EM PRETO.'}</h1></div>
     <div ref={viewport} className="rail-viewport" style={{height:440*scale}}>
       <div className="rail-world" style={{width:1000*scale,height:440*scale}}>
         <div className="rail-scaled" style={{transform:`scale(${scale})`}} onPointerLeave={()=>setActive(null)}>
@@ -90,6 +93,6 @@ export default function ClothingRail({onOpen}:{onOpen:(p:Product)=>void}) {
       </div>
     </div>
     <div className="rail-caption"><p className="rail-current">{current?current.name:'Encontre o seu caimento.'}</p><p className="rail-instruction"><HandGrabbing size={16}/><span>Passe, arraste, experimente. Toque para ver as costas.</span></p><a href="#provador" className="text-link">Explorar os looks <ArrowDown size={16}/></a></div>
-    <div className="hero-bottom"><span>PRETO / TRÊS CAIMENTOS</span><span>CULT FOUR</span><span>VITRINE DEMONSTRATIVA</span></div>
+    <div className="hero-bottom"><span>PRETO / TRÊS CAIMENTOS</span><span>CULT FOUR</span><span>{isDemo?'VITRINE DEMONSTRATIVA':'COLEÇÃO CULT FOUR'}</span></div>
   </section>;
 }

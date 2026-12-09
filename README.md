@@ -1,24 +1,41 @@
-# CULT FOUR
+# CULT FOUR — OP-002
 
-Vitrine local em React, TypeScript, Vite, Tailwind e Motion. Sem backend.
+React/TypeScript/Vite/Tailwind. Vitrine OP-001 preservada; administração lazy em `/admin`, com partes MIT de [Shadcn Admin](https://github.com/satnaing/shadcn-admin). Licença e fontes em `licenses/`.
+
+## Executar
+
+Node 22.12+. `npm ci` e `npm run dev` → http://127.0.0.1:5173. No PowerShell, use `npm.cmd` se necessário.
+
+Sem as duas variáveis de `.env.example`, a vitrine usa **3 produtos demo** e o admin oferece apenas prévia de leitura. Configuração parcial gera erro; conexão real nunca recorre silenciosamente a mocks.
+
+Para persistência **local**, com Docker iniciado:
 
 ```sh
-npm.cmd install
-npm.cmd run dev
+npm run db:start
+npm run db:env
 ```
 
-Abra http://127.0.0.1:5173. Requer Node 22.12+.
+`db:env` cria `.env.local` só com URL e chave publicável, sem sobrescrever arquivo existente. Reinicie o Vite. Defina `LOCAL_ADMIN_EMAIL` e `LOCAL_ADMIN_PASSWORD` (12+ caracteres) no terminal e execute `npm run local:admin`; o helper cria administrador **somente no localhost**. Entre em `/admin`. Não há signup público.
 
-`npm run typecheck` · `npm run build` · `npm test`
-Para os testes, instale Chromium com `npx playwright install chromium`, ou defina `CHROMIUM_PATH` para um executável existente.
+`npm run db:stop` para somente o stack `colt4`, preservando volumes. `npx supabase db reset` recria **o banco local**, aplicando migrations e seed; apaga seus dados locais. Não use o seed ilustrativo em produção.
 
-- `src/data.ts`: exatamente três produtos mockados; dez cabides e oito looks reutilizam esses IDs.
-- `src/config.ts`: logo oficial substituível e número de WhatsApp. Vazio mantém demonstração, sem enviar mensagens. Preços e disponibilidade são fictícios.
-- Arara: hover, arraste horizontal, balanço e reação dos vizinhos. Clique/toque ou arraste para baixo para destacar; gire no detalhe para ver as costas. No celular, deslize a área vazia da arara para alcançar os demais cabides.
-- Provador: setas, teclado, sequência, reprodução com pausa e gesto horizontal. Lente: mouse ou toque para revelar outro caimento.
+## Modelo e operação
 
-Referências inspecionadas: [Clothing Rail Hero](https://profitize.com.br/build/componentes/clothing-rail-hero) e [Prega](https://profitize.com.br/build/landing-pages/prega). R1 ofereceu preview interativo; R2, vídeo público de 42s. Bundles não foram disponibilizados nesta sessão e não foram utilizados.
+- `src/domain/`: contratos, validação, apresentação e pedido em centavos BRL. `supabase/migrations/`: 7 tabelas, constraints, índices, ciclos, atributos e RLS. Seed: 9 categorias e somente 3 camisetas.
+- Admin: categorias/campos, produtos, variantes/estoque, imagens/ordem, publicação, conteúdo JSON e configurações. Campos dependem da categoria e do escopo. Arquive produtos antes de alterar suas definições.
+- Imagens: múltiplas, JPG/PNG/WebP até 10 MB; conversão no navegador para WebP até 2048 px. Sempre entram no bucket privado. Publicar copia mídia autorizada para o bucket público; arquivar remove objetos públicos antes de ocultar o produto. Falhas de publicação têm compensação. URLs privadas assinadas duram 60 s; mídia já baixada não pode ser recolhida.
+- Para experiência imersiva: categoria `camisetas`, cor `preto`, `imersivo=true`, modelagem regular/oversized/cropped e imagens ordenadas em frente (0), costas (1), look (2). Outros produtos aparecem apenas no catálogo/detalhes. A vitrine não inventa camisetas para preencher a arara.
+- WhatsApp é configurável; sem número, há prévia sem envio. Variante, quantidade, preço e estoque são verificados; nenhum estoque é reservado e não existe checkout.
+- A vitrine consulta como `anon`, mesmo com o proprietário logado. Admin verifica `getUser`; RLS usa `app_metadata.role=admin`, nunca `user_metadata`. Alterações nas claims requerem renovar a sessão; JWTs existentes permanecem válidos até expirar. Build recusa chaves secretas em `VITE_*`.
 
-Diferenças: implementação própria com fotografias demonstrativas e projeção CSS 3D, sem simulação volumétrica do tecido; transições e refração aproximadas a partir dos previews. Prega foi adaptado para três camisetas, sem venda de calças/calçados, carrinho ou newsletter. Logo e fonte oficiais não fornecidos: wordmark textual provisório, Anton e DM Sans locais (licenças OFL incluídas nos pacotes).
+## Verificar
 
-QA: typecheck e build aprovados; sete testes Playwright aprovados, com capturas em `.local/mvp-*` e validação em 375/768/1440px. Cobertura: teclado, toque, movimento reduzido, frente/costas, arraste, lente e WhatsApp demo. Lighthouse local, build de produção, mobile simulado: desempenho 81, acessibilidade 100, LCP 2,2 s, CLS 0,011, TBT 670 ms. São medidas de laboratório, não de usuários reais. Imagens e prompts resumidos: [public/assets/README.md](public/assets/README.md).
+`npm run typecheck` · `npm run test:unit` · `npm run test:e2e` · `npm run build`.
+Instale Chromium com `npx playwright install chromium` ou defina `CHROMIUM_PATH`.
+Com stack local: `npm run db:status`, `npm run test:integration` e `npm run test:live` (usuários/dados temporários com limpeza). Testes SQL usam PostgreSQL/PGlite com papéis reais; integração e navegador usam Auth/REST/Storage Supabase reais. Capturas em `.local/`. CI em `.github/workflows/ci.yml`, ainda não disparada no GitHub.
+
+Validação executada: 16 testes unitários/SQL, 3 integrações reais, 9 testes de regressão/demo (incluem os 7 originais) e 2 fluxos de navegador com backend real. Typecheck e build aprovados. Stack local parado após QA, com volumes preservados; reinicie com `npm run db:start`.
+
+Entrega local na branch `feat/admin-database`, base `d1a7661`. Nenhum projeto remoto foi provisionado ou validado, sem push/deploy. Para futura conexão remota: projeto Supabase Free autorizado, migrations sem seed comercial, signup desabilitado no Auth, administrador atribuído pelo servidor e URL/chave publicável em `.env.local`. Não coloque chaves privadas no frontend.
+
+Limitações visuais da OP-001 e prompts das imagens continuam em [public/assets/README.md](public/assets/README.md): wordmark substituível, fotografias ilustrativas e projeção/refração aproximadas.

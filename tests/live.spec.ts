@@ -1,0 +1,53 @@
+import { test,expect } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
+import { readFile } from 'node:fs/promises';
+import { CatalogRepository } from '../src/services/catalog';
+const status=JSON.parse((await readFile('.local/supabase-status.json','utf8')).replace(/^\uFEFF/,'')) as Record<string,string>;
+if(!/^http:\/\/(127\.0\.0\.1|localhost):/.test(status.API_URL))throw new Error('Este teste só usa Supabase local');
+const options={auth:{persistSession:false,autoRefreshToken:false}};
+const owner=createClient(status.API_URL,status.SECRET_KEY??status.SERVICE_ROLE_KEY,options);
+const admin=createClient(status.API_URL,status.PUBLISHABLE_KEY,options);const repository=new CatalogRepository(admin);
+const suffix=crypto.randomUUID().slice(0,8),password=`Cf-${crypto.randomUUID()}!`,email=`browser-${suffix}@example.com`;
+let userId='',commonId='',categoryId='',productId='';
+test.beforeAll(async()=>{
+  const result=await owner.auth.admin.createUser({email,password,email_confirm:true,app_metadata:{role:'admin'}});if(result.error)throw result.error;userId=result.data.user.id;
+  const signed=await admin.auth.signInWithPassword({email,password});if(signed.error)throw signed.error;
+});
+test.afterAll(async()=>{
+  if(productId)await repository.remove('products',productId).catch(()=>{});
+  if(categoryId)await repository.remove('categories',categoryId).catch(()=>{});
+  if(userId)await owner.auth.admin.deleteUser(userId);if(commonId)await owner.auth.admin.deleteUser(commonId);
+});
+test('admin real persiste CRUD, atributos, estoque, upload, publicação e arquivamento',async({page,context})=>{
+  await page.goto('/admin');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Visão geral'})).toBeVisible();
+  await page.getByRole('link',{name:'Categorias',exact:true}).click();await page.getByRole('button',{name:'Novo registro'}).click();
+  await page.getByLabel('Nome',{exact:true}).fill(`Categoria QA ${suffix}`);await page.getByLabel('Slug',{exact:true}).fill(`qa-${suffix}`);await page.getByRole('button',{name:'Salvar',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  categoryId=(await repository.list('categories')).find(c=>c.slug===`qa-${suffix}`)!.id;
+  let row=page.getByRole('row').filter({hasText:`Categoria QA ${suffix}`});await row.getByRole('button',{name:'Campos',exact:true}).click();await page.getByRole('button',{name:'Novo registro'}).click();
+  await page.getByLabel('Chave do atributo').fill('diametro');await page.getByLabel('Rótulo',{exact:true}).fill('Diâmetro');await page.getByLabel('Tipo',{exact:true}).selectOption('number');await page.getByLabel('Obrigatório',{exact:true}).check();await page.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('link',{name:'Produtos',exact:true}).click();await page.getByRole('button',{name:'Novo registro'}).click();await page.getByLabel('Categoria',{exact:true}).selectOption(categoryId);await page.getByLabel('Nome',{exact:true}).fill(`Produto QA ${suffix}`);await page.getByLabel('Slug',{exact:true}).fill(`qa-product-${suffix}`);await page.getByLabel('Preço (R$)',{exact:true}).fill('49,90');await page.getByLabel('Diâmetro *',{exact:true}).fill('40');await page.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
+  productId=(await repository.list('products')).find(p=>p.slug===`qa-product-${suffix}`)!.id;
+  row=page.getByRole('row').filter({hasText:`Produto QA ${suffix}`});await row.getByRole('button',{name:'Variantes e imagens'}).click();
+  await page.getByRole('button',{name:'Novo registro'}).click();await page.getByLabel('SKU',{exact:true}).fill(`QA-${suffix}`);await page.getByLabel('Estoque',{exact:true}).fill('5');await page.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByLabel('Enviar imagens',{exact:true}).setInputFiles(['public/assets/black-tee-side.webp','public/assets/black-tee-atlas.webp']);
+  await expect(page.getByText('Imagens enviadas como rascunho. Publique para exibi-las.')).toBeVisible({timeout:30000});
+  const images=(await repository.list('product_images')).filter(i=>i.product_id===productId);expect(images).toHaveLength(2);expect(images.every(i=>i.storage_path.startsWith('catalog-drafts/'))).toBe(true);
+  await page.getByRole('button',{name:'Publicar produto e mídia',exact:true}).click();await expect(page.getByText('Alteração salva.',{exact:true})).toBeVisible({timeout:30000});
+  await page.reload();await expect(page.getByRole('heading',{name:'Produtos',exact:true,level:1})).toBeVisible();
+  const shop=await context.newPage();await shop.goto('/');await shop.getByRole('combobox',{name:'Filtrar por categoria'}).selectOption(categoryId);await expect(shop.locator('.catalog-product')).toHaveCount(1);
+  await expect(shop.locator('.rail-piece').filter({hasText:`Produto QA ${suffix}`})).toHaveCount(0);
+  await shop.getByRole('button',{name:`Ver Produto QA ${suffix}`,exact:true}).click();await expect(shop.getByRole('button',{name:'Simular pedido no WhatsApp'})).toBeEnabled();await shop.getByLabel('Quantidade',{exact:true}).fill('2');await shop.getByRole('button',{name:'Simular pedido no WhatsApp'}).click();await expect(shop.getByRole('status')).toContainText('Quantidade: 2');await shop.keyboard.press('Escape');
+  row=page.getByRole('row').filter({hasText:`Produto QA ${suffix}`});await row.getByRole('button',{name:'Variantes e imagens'}).click();const variants=page.getByRole('region',{name:'Variantes e estoque'});await variants.getByRole('button',{name:'Editar',exact:true}).click();await page.getByLabel('Estoque',{exact:true}).fill('0');await page.getByRole('button',{name:'Salvar',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
+  await shop.reload();await shop.getByRole('button',{name:`Ver Produto QA ${suffix}`,exact:true}).click();await expect(shop.getByRole('button',{name:'Simular pedido no WhatsApp'})).toBeDisabled();await shop.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Voltar aos produtos'}).click();row=page.getByRole('row').filter({hasText:`Produto QA ${suffix}`});await row.getByRole('button',{name:'Arquivar',exact:true}).click();await expect(row.getByRole('cell',{name:'Arquivado',exact:true})).toBeVisible({timeout:30000});
+  await shop.reload();await expect(shop.getByRole('button',{name:`Ver Produto QA ${suffix}`,exact:true})).toHaveCount(0);
+  const oldUrl=admin.storage.from('catalog-public').getPublicUrl(images[0].storage_path.slice('catalog-drafts/'.length)).data.publicUrl;expect((await fetch(oldUrl)).ok).toBe(false);
+  await page.screenshot({path:'.local/admin-real-desktop.png'});await shop.close();
+  await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page.getByRole('button',{name:'Entrar',exact:true})).toBeVisible();
+});
+test('usuário autenticado comum permanece fora do admin',async({page})=>{
+  const commonEmail=`common-browser-${suffix}@example.com`;const created=await owner.auth.admin.createUser({email:commonEmail,password,email_confirm:true});if(created.error)throw created.error;commonId=created.data.user.id;
+  await page.goto('/admin');await page.getByLabel('Email',{exact:true}).fill(commonEmail);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page.getByRole('heading',{name:'Acesso restrito'})).toBeVisible();await expect(page.getByRole('link',{name:'Produtos',exact:true})).toHaveCount(0);
+});
