@@ -32,10 +32,10 @@ npm run db:env
 
 `npm run typecheck` · `npm run test:unit` · `npm run test:e2e` · `npm run build`.
 Instale Chromium com `npx playwright install chromium` ou defina `CHROMIUM_PATH`.
-Com stack local: `npm run db:status`, `npm run test:integration` e `npm run test:live` (usuários/dados temporários com limpeza). Testes SQL usam PostgreSQL/PGlite com papéis reais; integração e navegador usam Auth/REST/Storage Supabase reais. Capturas em `.local/`. CI em `.github/workflows/ci.yml`, ainda não disparada no GitHub.
+Com stack local: `npm run db:status`, `npm run test:integration` e `npm run test:live` (usuários/dados temporários com limpeza). Testes SQL usam PostgreSQL/PGlite com papéis reais; integração e navegador usam Auth/REST/Storage Supabase reais. Capturas em `.local/`. CI em `.github/workflows/ci.yml`; `test:live` fecha o servidor Vite após sucesso ou falha para liberar o job.
 
-Validação executada: 16 testes unitários/SQL, 3 integrações reais, 9 testes de regressão/demo (incluem os 7 originais) e 2 fluxos de navegador com backend real. Typecheck e build aprovados. Stack local parado após QA, com volumes preservados; reinicie com `npm run db:start`.
+Validação executada: 16 testes unitários/SQL, 3 integrações reais, 12 testes de regressão/demo e 2 fluxos de navegador com backend real. Typecheck e build aprovados. Stack local parado após QA, com volumes preservados; reinicie com `npm run db:start`.
 
-Entrega local na branch `feat/admin-database`, base `d1a7661`. Nenhum projeto remoto foi provisionado ou validado, sem push/deploy. Para futura conexão remota: projeto Supabase Free autorizado, migrations sem seed comercial, signup desabilitado no Auth, administrador atribuído pelo servidor e URL/chave publicável em `.env.local`. Não coloque chaves privadas no frontend.
+Código integrado à `main` em [Guilhermegg-06/colt4](https://github.com/Guilhermegg-06/colt4). Para conexão remota: projeto Supabase Free exclusivo, migrations sem seed comercial, signup desabilitado no Auth, administrador atribuído pelo servidor e URL/chave publicável no ambiente da hospedagem. Não coloque chaves privadas no frontend.
 
 Limitações visuais da OP-001 e prompts das imagens continuam em [public/assets/README.md](public/assets/README.md): wordmark substituível, fotografias ilustrativas e projeção/refração aproximadas.
