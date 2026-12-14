@@ -11,6 +11,10 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:e2e": "playwright test",
+    "test:api-browser": "node scripts/test-api-browser.mjs",
+    "test:neon": "vitest run --config vitest.neon.config.ts",
+    "build:functions": "wrangler pages functions build --outdir .local/pages-worker --minify",
+    "admin:credentials": "node scripts/admin-credentials.mjs --show",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "db:start": "node scripts/local-supabase.mjs start",
     "db:stop": "node scripts/local-supabase.mjs stop",
@@ -22,9 +26,11 @@
   "dependencies": {
     "@fontsource/anton": "5.3.1",
     "@fontsource/dm-sans": "5.3.1",
+    "@neondatabase/serverless": "1.2.2",
     "@phosphor-icons/react": "2.1.10",
     "@radix-ui/react-slot": "1.5.3",
     "@supabase/supabase-js": "2.120.0",
+    "aws4fetch": "1.0.20",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "motion": "15.0.2",
@@ -34,6 +40,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261210.1",
     "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
@@ -41,11 +48,13 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "better-auth": "1.7.30",
     "sharp": "0.35.6",
     "supabase": "3.5.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
   }
 }

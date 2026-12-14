@@ -1,12 +1,26 @@
-# CULT FOUR — OP-002
+# CULT FOUR
 
 React/TypeScript/Vite/Tailwind. Vitrine OP-001 preservada; administração lazy em `/admin`, com partes MIT de [Shadcn Admin](https://github.com/satnaing/shadcn-admin). Licença e fontes em `licenses/`.
+
+## Neon + Cloudflare Pages
+
+Backend comercial em `functions/api/` e `server/`: PostgreSQL Neon, Better Auth e Object Storage, com chamadas pela API `/api`. O projeto Neon exclusivo está no Free. A conexão dessa versão ao Pages ainda depende da configuração dos segredos e do deploy integrado.
+
+- Frontend: `VITE_API_BASE=/api`. Nenhuma credencial privada usa prefixo `VITE_`.
+- Functions: configure as sete variáveis de `.dev.vars.example` como segredos do Pages. A conexão `DATABASE_URL` usa `cult_four_api`, sem propriedade das tabelas nem bypass de RLS. O banco autoriza administradores por `private.admin_users`.
+- `neon/migrations/` reutiliza o modelo existente. `neon/seed.sql` cadastra somente categorias, atributos e conteúdo da marca, sem produtos fictícios. Os scripts `neon-project.mjs`, `neon-migrate.mjs` e `neon-configure.mjs` são restritos ao projeto CULT FOUR; usam a CLI com perfil limitado ao projeto.
+- Cadastro público e provedor social padrão bloqueados. Sessão em cookie HttpOnly, Secure e SameSite=Strict; escrita exige origem autorizada, sessão validada no Neon e permissão no banco.
+- Os dois buckets são privados. A API libera imagens de produtos publicados; arquivar retira o acesso público imediatamente. Imagens são WebP de até 10 MB, com limite de corpo também aplicado no servidor.
+- A credencial inicial do administrador está criptografada pelo Windows em `.local/cult-four-admin.dpapi`. No mesmo usuário do Windows, `npm run admin:credentials` mostra os dados no seu terminal. Não publique nem envie essa saída ao chat. Nenhuma senha existente foi redefinida.
+- Validação: `npm run test:unit`, `npm run test:e2e`, `npm run test:api-browser`, `npm run typecheck`, `npm run build` e `npm run build:functions`. O teste de interface da API usa PostgreSQL/PGlite e Auth/Storage controlados. `npm run test:neon` usa serviços Neon reais com dados descartáveis e exige a configuração privada em `.local/`; não roda na CI.
+
+A vitrine e o admin públicos estão em https://colt4.pages.dev e https://colt4.pages.dev/admin. Catálogo conectado vazio permanece vazio; arara e looks só usam camisetas compatíveis cadastradas. O adaptador Supabase local e seus testes foram preservados para os dados existentes.
 
 ## Executar
 
 Node 22.12+. `npm ci` e `npm run dev` → http://127.0.0.1:5173. No PowerShell, use `npm.cmd` se necessário.
 
-Sem as duas variáveis de `.env.example`, a vitrine usa **3 produtos demo** e o admin oferece apenas prévia de leitura. Configuração parcial gera erro; conexão real nunca recorre silenciosamente a mocks.
+Sem variáveis de backend em `.env.example`, a vitrine usa **3 produtos demo** e o admin oferece apenas prévia de leitura. Configuração parcial gera erro; conexão real nunca recorre silenciosamente a mocks.
 
 Para persistência **local**, com Docker iniciado:
 
@@ -21,12 +35,12 @@ npm run db:env
 
 ## Modelo e operação
 
-- `src/domain/`: contratos, validação, apresentação e pedido em centavos BRL. `supabase/migrations/`: 7 tabelas, constraints, índices, ciclos, atributos e RLS. Seed: 9 categorias e somente 3 camisetas.
+- `src/domain/`: contratos, validação, apresentação e pedido em centavos BRL. São 7 tabelas com constraints, índices, ciclos, atributos e RLS. O seed Neon não contém produtos; o seed Supabase local contém 3 camisetas ilustrativas.
 - Admin: categorias/campos, produtos, variantes/estoque, imagens/ordem, publicação, conteúdo JSON e configurações. Campos dependem da categoria e do escopo. Arquive produtos antes de alterar suas definições.
-- Imagens: múltiplas, JPG/PNG/WebP até 10 MB; conversão no navegador para WebP até 2048 px. Sempre entram no bucket privado. Publicar copia mídia autorizada para o bucket público; arquivar remove objetos públicos antes de ocultar o produto. Falhas de publicação têm compensação. URLs privadas assinadas duram 60 s; mídia já baixada não pode ser recolhida.
+- Imagens: múltiplas, JPG/PNG/WebP até 10 MB; conversão no navegador para WebP até 2048 px. No Neon, publicar copia para o bucket privado `catalog-public`; a API controla leitura e prévia. Arquivar primeiro oculta os registros e depois remove cópias. Falhas de publicação têm compensação. O adaptador Supabase legado mantém URLs assinadas para rascunhos. Mídia já baixada não pode ser recolhida.
 - Para experiência imersiva: categoria `camisetas`, cor `preto`, `imersivo=true`, modelagem regular/oversized/cropped e imagens ordenadas em frente (0), costas (1), look (2). Outros produtos aparecem apenas no catálogo/detalhes. A vitrine não inventa camisetas para preencher a arara.
 - WhatsApp é configurável; sem número, há prévia sem envio. Variante, quantidade, preço e estoque são verificados; nenhum estoque é reservado e não existe checkout.
-- A vitrine consulta como `anon`, mesmo com o proprietário logado. Admin verifica `getUser`; RLS usa `app_metadata.role=admin`, nunca `user_metadata`. Alterações nas claims requerem renovar a sessão; JWTs existentes permanecem válidos até expirar. Build recusa chaves secretas em `VITE_*`.
+- A vitrine consulta sem identidade administrativa, mesmo com o proprietário logado. No Neon, a API valida a sessão e RLS consulta a lista privada de administradores. O adaptador Supabase legado usa `getUser` e `app_metadata.role=admin`. Build recusa chaves secretas em `VITE_*`.
 
 ## Verificar
 
@@ -34,8 +48,6 @@ npm run db:env
 Instale Chromium com `npx playwright install chromium` ou defina `CHROMIUM_PATH`.
 Com stack local: `npm run db:status`, `npm run test:integration` e `npm run test:live` (usuários/dados temporários com limpeza). Testes SQL usam PostgreSQL/PGlite com papéis reais; integração e navegador usam Auth/REST/Storage Supabase reais. Capturas em `.local/`. CI em `.github/workflows/ci.yml`; `test:live` fecha o servidor Vite após sucesso ou falha para liberar o job.
 
-Validação executada: 16 testes unitários/SQL, 3 integrações reais, 12 testes de regressão/demo e 2 fluxos de navegador com backend real. Typecheck e build aprovados. Stack local parado após QA, com volumes preservados; reinicie com `npm run db:start`.
-
-Código integrado à `main` em [Guilhermegg-06/colt4](https://github.com/Guilhermegg-06/colt4). Para conexão remota: projeto Supabase Free exclusivo, migrations sem seed comercial, signup desabilitado no Auth, administrador atribuído pelo servidor e URL/chave publicável no ambiente da hospedagem. Não coloque chaves privadas no frontend.
+Validação da migração: 26 testes unitários/SQL, 12 de regressão/demo, 2 fluxos de navegador da nova API, 3 integrações e 2 fluxos legados com Supabase local, além de 2 testes com serviços Neon remotos reais. Typecheck e builds de frontend/Functions aprovados. Os testes remotos usam e removem dados temporários.
 
 Limitações visuais da OP-001 e prompts das imagens continuam em [public/assets/README.md](public/assets/README.md): wordmark substituível, fotografias ilustrativas e projeção/refração aproximadas.

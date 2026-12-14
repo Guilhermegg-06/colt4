@@ -1,6 +1,6 @@
 import type { CatalogProduct,Snapshot } from './contracts';
 import type { Product } from '../data';
-export function imageUrl(path:string,baseUrl?:string){if(path.startsWith('local/'))return `/assets/${path.slice(6)}`;if(path.startsWith('catalog-public/')&&baseUrl)return `${baseUrl}/storage/v1/object/public/${path}`;return '';}
+export function imageUrl(path:string,baseUrl?:string){if(path.startsWith('local/'))return `/assets/${path.slice(6)}`;if(path.startsWith('catalog-public/')&&baseUrl)return baseUrl==='/api'?`/api/media/${path}`:`${baseUrl}/storage/v1/object/public/${path}`;return '';}
 export function toDisplayProduct(p:CatalogProduct,s:Snapshot,baseUrl?:string):Product{
   const images=s.product_images.filter(i=>i.product_id===p.id&&!i.variant_id).sort((a,b)=>a.sort_order-b.sort_order);
   const variants=s.product_variants.filter(v=>v.product_id===p.id&&v.active);

@@ -5,16 +5,16 @@ import type { Snapshot } from '../domain/contracts';
 import { imageUrl,immersiveProducts,toDisplayProduct } from '../domain/presentation';
 import { config as defaults } from '../config';
 import { demoSnapshot } from './demo';
-import { configurationError,isDemo,publicSupabase } from './client';
+import { configurationError,isDemo,publicSupabase,mediaBaseUrl } from './client';
 import { CatalogRepository } from './catalog';
 const repository=publicSupabase?new CatalogRepository(publicSupabase):null;
 function present(snapshot:Snapshot){
-  const compatible=immersiveProducts(snapshot,import.meta.env.VITE_SUPABASE_URL);
+  const compatible=immersiveProducts(snapshot,mediaBaseUrl);
   const settings=snapshot.store_settings[0];
-  return{snapshot,products:snapshot.products.map(p=>toDisplayProduct(p,snapshot,import.meta.env.VITE_SUPABASE_URL)),compatible,
+  return{snapshot,products:snapshot.products.map(p=>toDisplayProduct(p,snapshot,mediaBaseUrl)),compatible,
     railProducts:[0,1,0,2,1,0,1,2,0,1].flatMap(i=>compatible.length?[compatible[i%compatible.length]]:[]),
     looks:[0,1,2,1,0,2,0,1].flatMap((i,index)=>compatible.length?[{id:`look-${index+1}`,product:compatible[i%compatible.length],label:['Reto','Volume','Curto','Solto','Essencial','Forma','Cotidiano','Amplo'][index]}]:[]),
-    config:{brand:settings?.brand_name??defaults.brand,logo:settings?.logo_path?imageUrl(settings.logo_path,import.meta.env.VITE_SUPABASE_URL):null,whatsapp:settings?.whatsapp??'',instagram:settings?.instagram??''},
+    config:{brand:settings?.brand_name??defaults.brand,logo:settings?.logo_path?imageUrl(settings.logo_path,mediaBaseUrl):null,whatsapp:settings?.whatsapp??'',instagram:settings?.instagram??''},
   };
 }
 const initial=present(isDemo?demoSnapshot():emptySnapshot());

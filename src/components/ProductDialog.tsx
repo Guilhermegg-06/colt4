@@ -7,7 +7,8 @@ import { purchaseLink } from '../config';
 import { buildOrder } from '../domain/order';
 import { imageUrl } from '../domain/presentation';
 import { useStorefront } from '../services/storefront';
-import { publicSupabase } from '../services/client';
+import { publicSupabase,mediaBaseUrl } from '../services/client';
+import { CatalogRepository } from '../services/catalog';
 import { productSchema,variantSchema } from '../domain/contracts';
 import { Garment } from './Garment';
 export default function ProductDialog({product,onClose}:{product:Product;onClose:()=>void}){
@@ -24,16 +25,17 @@ export default function ProductDialog({product,onClose}:{product:Product;onClose
     else{link=purchaseLink(product.name,legacySize,formatPrice(price),config.whatsapp);message=`Olá, CULT FOUR! Tenho interesse na ${product.name}, tamanho ${legacySize}, cor preta, por ${formatPrice(price)}. Gostaria de confirmar a disponibilidade.`;}
   }catch(error){orderError=error instanceof Error?error.message:'Produto indisponível';}
   const variantImages=snapshot.product_images.filter(i=>i.product_id===product.id&&i.variant_id===variantId).sort((a,b)=>a.sort_order-b.sort_order);
-  const displayed=variantImages.length?{...product,imageMode:'photo' as const,images:{...product.images,front:imageUrl(variantImages[0].storage_path,import.meta.env.VITE_SUPABASE_URL),back:imageUrl((variantImages[1]??variantImages[0]).storage_path,import.meta.env.VITE_SUPABASE_URL)}}:product;
+  const displayed=variantImages.length?{...product,imageMode:'photo' as const,images:{...product.images,front:imageUrl(variantImages[0].storage_path,mediaBaseUrl),back:imageUrl((variantImages[1]??variantImages[0]).storage_path,mediaBaseUrl)}}:product;
   const flip=displayed.imageMode!=='photo'||displayed.images.back!==displayed.images.front;
   useEffect(()=>{dialog.current?.showModal();const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old;};},[]);
   async function buy(){
     if(orderError||purchasing)return;setPurchasing(true);setPurchaseError('');
     try{
       if(!isDemo&&product.record&&variant&&publicSupabase){
-        const [p,v]=await Promise.all([publicSupabase.from('products').select('*').eq('id',product.id).eq('status','published').maybeSingle(),publicSupabase.from('product_variants').select('*').eq('id',variant.id).eq('active',true).maybeSingle()]);
-        if(p.error||v.error||!p.data||!v.data)throw new Error('Produto ou variante não está mais disponível');
-        const freshProduct=productSchema.parse(p.data),freshVariant=variantSchema.parse(v.data);
+        const fresh=await new CatalogRepository(publicSupabase).snapshot(true);
+        const p=fresh.products.find(p=>p.id===product.id&&p.status==='published'),v=fresh.product_variants.find(v=>v.id===variant.id&&v.active);
+        if(!p||!v)throw new Error('Produto ou variante não está mais disponível');
+        const freshProduct=productSchema.parse(p),freshVariant=variantSchema.parse(v);
         const checked=buildOrder({...freshProduct,id:product.id},{...freshVariant,id:variant.id},quantity,config.whatsapp);
         if(checked.unitCents!==Math.round(price*100)){await refresh();throw new Error('O preço mudou. Feche e abra o produto para conferir o valor atualizado.');}
         link=checked.url;

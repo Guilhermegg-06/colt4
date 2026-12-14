@@ -9,3 +9,7 @@ playwright-report/
 !.env.example
 supabase/.temp/
 supabase/.branches/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

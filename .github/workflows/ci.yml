@@ -17,9 +17,11 @@ jobs:
       - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: npm run test:api-browser
       - run: npm run db:start
       - run: npm run test:integration
       - run: npm run test:live
       - run: npm run build
+      - run: npm run build:functions
       - if: always()
         run: npm run db:stop
