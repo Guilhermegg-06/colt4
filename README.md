@@ -19,7 +19,7 @@ A vitrine e o admin públicos estão em https://colt4.pages.dev e https://colt4.
 
 ## Executar
 
-Node 22.12+. `npm ci` e `npm run dev` → http://127.0.0.1:5173. No PowerShell, use `npm.cmd` se necessário.
+Node 22.20.0 fixado em `.node-version` para o Pages (mínimo compatível: 22.12). `npm ci` e `npm run dev` → http://127.0.0.1:5173. No PowerShell, use `npm.cmd` se necessário.
 
 Sem variáveis de backend em `.env.example`, a vitrine usa **3 produtos demo** e o admin oferece apenas prévia de leitura. Configuração parcial gera erro; conexão real nunca recorre silenciosamente a mocks.
 
@@ -50,5 +50,7 @@ Instale Chromium com `npx playwright install chromium` ou defina `CHROMIUM_PATH`
 Com stack local: `npm run db:status`, `npm run test:integration` e `npm run test:live` (usuários/dados temporários com limpeza). Testes SQL usam PostgreSQL/PGlite com papéis reais; integração e navegador usam Auth/REST/Storage Supabase reais. Capturas em `.local/`. CI em `.github/workflows/ci.yml`; `test:live` fecha o servidor Vite após sucesso ou falha para liberar o job.
 
 Validação da migração: 26 testes unitários/SQL, 12 de regressão/demo, 2 fluxos de navegador da nova API, 3 integrações e 2 fluxos legados com Supabase local, além de 2 testes com serviços Neon remotos reais. Typecheck e builds de frontend/Functions aprovados. Os testes remotos usam e removem dados temporários.
+
+Homologação em `colt4.pages.dev`: login/logout administrativo, categorias/campos, produtos, variantes/estoque, upload, publicação, arquivamento, mídia privada e bloqueio de visitante/usuário comum/origem externa. Arara, frente/costas, autoplay e lente verificados em 375/768/1440 px. WhatsApp permanece demonstrativo. Dados temporários removidos; o catálogo aguarda produtos reais. Cloudflare Pages e Neon permanecem nos planos gratuitos.
 
 Limitações visuais da OP-001 e prompts das imagens continuam em [public/assets/README.md](public/assets/README.md): wordmark substituível, fotografias ilustrativas e projeção/refração aproximadas.
