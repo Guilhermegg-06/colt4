@@ -8,9 +8,8 @@ import { useStorefront } from '../services/storefront';
 import type { Product } from '../data';
 import { Garment } from './Garment';
 
-function RailPiece({product,index,active,scale,dragPosition,onActive,onOpen}:{product:Product;index:number;active:number|null;scale:number;dragPosition:MotionValue<number>;onActive:(index:number|null)=>void;onOpen:(p:Product)=>void}) {
+function RailPiece({product,index,active,base,isDemo,scale,dragPosition,onActive,onOpen}:{product:Product;index:number;active:number|null;base:number;isDemo:boolean;scale:number;dragPosition:MotionValue<number>;onActive:(index:number|null)=>void;onOpen:(p:Product)=>void}) {
   const reduce=useReducedMotion();
-  const base=64+index*96;
   const offset=useMotionValue(0);
   const x=useSpring(offset,{stiffness:220,damping:25});
   const swing=useMotionValue(0);
@@ -61,38 +60,39 @@ function RailPiece({product,index,active,scale,dragPosition,onActive,onOpen}:{pr
     <motion.button className="rail-piece" aria-label={`${product.name}, cabide ${index+1}. Arraste ou abra para ver frente e costas.`} data-testid={`hanger-${index}`} style={{rotate:reduce?0:rotate,x:reduce?collision:push}} onPointerEnter={()=>{if(!pointer.current)onActive(index);}} onFocus={()=>onActive(index)} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{pointer.current=null;swing.set(0);dragPosition.set(-1);}} onClick={()=>{if(!releasedDrag.current)onOpen(product);releasedDrag.current=false;}}>
       <motion.span initial={false} className="hanging-plane" animate={{rotateY:front?0:-71,rotateZ:front?0:(index%2?1.6:-1.6)}} transition={reduce?{duration:0}:{type:'spring',stiffness:110,damping:18}}>
         <span className="hanger" aria-hidden="true"><span className="hanger-hook"/><span className="hanger-neck"/><span className="hanger-shoulder left"/><span className="hanger-shoulder right"/><span className="hanger-bottom"/></span>
-        <motion.span initial={false} className="rail-front-art" animate={{opacity:front?1:0}} transition={{duration:reduce?0:.25}}><Garment product={product}/></motion.span>
+        <motion.span initial={false} className="rail-front-art" animate={{opacity:!isDemo||front?1:0}} transition={{duration:reduce?0:.25}}><Garment product={product}/></motion.span>
       </motion.span>
-      <motion.span initial={false} className={`rail-side-art ${product.silhouette}`} aria-hidden="true" animate={{opacity:front?0:1,rotateY:front?30:0}} transition={{duration:reduce?0:.3}}/>
+      {isDemo&&<motion.span initial={false} className={`rail-side-art ${product.silhouette}`} aria-hidden="true" animate={{opacity:front?0:1,rotateY:front?30:0}} transition={{duration:reduce?0:.3}}/>}
       <motion.span initial={false} className="price-tag" animate={{rotate:front?-7:10}} transition={reduce?{duration:0}:{type:'spring',stiffness:85,damping:7}}>{formatPrice(product.price).replace(',00','')}</motion.span>
     </motion.button>
   </motion.div>;
 }
 export default function ClothingRail({onOpen}:{onOpen:(p:Product)=>void}) {
-  const {railProducts,snapshot,isDemo}=useStorefront();
+  const {railProducts,looks,snapshot,isDemo}=useStorefront();
   const hero=snapshot.site_content.find(c=>c.section_key==='hero')?.content;
   const viewport=useRef<HTMLDivElement>(null);
   const [scale,setScale]=useState(()=>Math.max(.7,document.documentElement.clientWidth/1000));
   const [active,setActive]=useState<number|null>(4);
+  useEffect(()=>{setActive(i=>railProducts.length?Math.min(i??4,railProducts.length-1):null);},[railProducts.length]);
   const dragPosition=useMotionValue(-1);
   useEffect(()=>{
     if(!viewport.current)return;
     const observer=new ResizeObserver(([entry])=>setScale(Math.max(.7,entry.contentRect.width/1000)));
     observer.observe(viewport.current);return()=>observer.disconnect();
-  },[]);
-  useEffect(()=>{if(viewport.current&&viewport.current.clientWidth<700)viewport.current.scrollLeft=448*scale-viewport.current.clientWidth/2;},[scale]);
+  },[railProducts.length]);
+  useEffect(()=>{if(viewport.current&&viewport.current.clientWidth<700){const center=railProducts.length===1?500:isDemo?448:64+Math.min(4,railProducts.length-1)*864/(railProducts.length-1);viewport.current.scrollLeft=center*scale-viewport.current.clientWidth/2;}},[scale,railProducts.length,isDemo]);
   const current=active===null?null:railProducts[active];
   return <section id="arara" className="rail-hero" aria-labelledby="hero-title">
-    <div className="rail-heading"><p className="eyebrow">{typeof hero?.eyebrow==='string'?hero.eyebrow:'COLEÇÃO ESSENCIAL'}</p><h1 id="hero-title">{typeof hero?.title==='string'?hero.title:'ESSENCIAIS EM PRETO.'}</h1></div>
-    <div ref={viewport} className="rail-viewport" style={{height:440*scale}}>
+    <div className="rail-heading"><p className="eyebrow">{typeof hero?.eyebrow==='string'?hero.eyebrow:'COLEÇÃO ESSENCIAL'}</p><h1 id="hero-title">{typeof hero?.title==='string'?hero.title:isDemo?'ESSENCIAIS EM PRETO.':'ESSENCIAIS CULT FOUR.'}</h1></div>
+    {railProducts.length?<div ref={viewport} className="rail-viewport" style={{height:440*scale}}>
       <div className="rail-world" style={{width:1000*scale,height:440*scale}}>
         <div className="rail-scaled" style={{transform:`scale(${scale})`}} onPointerLeave={()=>setActive(null)}>
           <div className="metal-rail" aria-hidden="true"><i/><i/></div>
-          {railProducts.map((product,index)=><RailPiece key={index} product={product} index={index} active={active} scale={scale} dragPosition={dragPosition} onActive={setActive} onOpen={onOpen}/>)}
+          {railProducts.map((product,index)=><RailPiece key={product.slotId??index} product={product} index={index} active={active} base={railProducts.length===1?500:64+index*864/(railProducts.length-1)} isDemo={isDemo} scale={scale} dragPosition={dragPosition} onActive={setActive} onOpen={onOpen}/>)}
         </div>
       </div>
-    </div>
-    <div className="rail-caption"><p className="rail-current">{current?current.name:'Encontre o seu caimento.'}</p><p className="rail-instruction"><HandGrabbing size={16}/><span>Passe, arraste, experimente. Toque para ver as costas.</span></p><a href="#provador" className="text-link">Explorar os looks <ArrowDown size={16}/></a></div>
-    <div className="hero-bottom"><span>PRETO / TRÊS CAIMENTOS</span><span>CULT FOUR</span><span>{isDemo?'VITRINE DEMONSTRATIVA':'COLEÇÃO CULT FOUR'}</span></div>
+    </div>:<p className="storefront-empty">A coleção está sendo preparada.</p>}
+    {railProducts.length>0&&<div className="rail-caption"><p className="rail-current">{current?current.name:'Encontre o seu caimento.'}</p><p className="rail-instruction"><HandGrabbing size={16}/><span>Passe, arraste, experimente. Toque para ver as costas.</span></p>{looks.length>0&&<a href="#provador" className="text-link">Explorar os looks <ArrowDown size={16}/></a>}</div>}
+    <div className="hero-bottom"><span>{isDemo?'PRETO / TRÊS CAIMENTOS':`${railProducts.length} POSIÇÕES NA ARARA`}</span><span>CULT FOUR</span><span>{isDemo?'VITRINE DEMONSTRATIVA':'COLEÇÃO CULT FOUR'}</span></div>
   </section>;
 }

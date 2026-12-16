@@ -12,10 +12,10 @@ Backend comercial em `functions/api/` e `server/`: PostgreSQL Neon, Better Auth 
 - Cadastro público e provedor social padrão bloqueados. Sessão em cookie HttpOnly, Secure e SameSite=Strict; escrita exige origem autorizada, sessão validada no Neon e permissão no banco.
 - Os dois buckets são privados. A API libera imagens de produtos publicados; arquivar retira o acesso público imediatamente. Imagens são WebP de até 10 MB, com limite de corpo também aplicado no servidor.
 - A credencial inicial do administrador está criptografada pelo Windows em `.local/cult-four-admin.dpapi`. No mesmo usuário do Windows, `npm run admin:credentials` mostra os dados no seu terminal. Não publique nem envie essa saída ao chat. Nenhuma senha existente foi redefinida.
-- Validação: `npm run test:unit`, `npm run test:e2e`, `npm run test:api-browser`, `npm run typecheck`, `npm run build`, `npm run build:functions` e `npm run test:edge`. O teste de interface da API usa PostgreSQL/PGlite e Auth/Storage controlados. O teste edge executa a API compilada em workerd e verifica autenticação, bloqueio de redirects e acesso anônimo. `npm run test:neon` usa serviços Neon reais com dados descartáveis e exige a configuração privada em `.local/`; não roda na CI.
+- Validação: `npm run test:unit`, `npm run test:e2e`, `npm run test:api-browser`, `npm run typecheck`, `npm run build`, `npm run build:functions` e `npm run test:edge`. O teste de interface da API usa PostgreSQL/PGlite e Auth/Storage controlados. O teste edge executa a API compilada em workerd e verifica autenticação, bloqueio de redirects e acesso anônimo. `npm run test:neon` cria uma branch Neon temporária no projeto CULT FOUR, testa banco/Auth/Storage reais isolados e remove a branch ao terminar. Exige o perfil limitado ao projeto e configuração privada em `.local/`; não roda na CI nem grava QA na produção.
 - O runtime usa `fetch_redirect_error` para recusar redirecionamentos de autenticação. Mantenha essa opção ao alterar a data de compatibilidade do Cloudflare.
 
-A vitrine e o admin públicos estão em https://colt4.pages.dev e https://colt4.pages.dev/admin. Catálogo conectado vazio permanece vazio; arara e looks só usam camisetas compatíveis cadastradas. O adaptador Supabase local e seus testes foram preservados para os dados existentes.
+A vitrine e o admin públicos estão em https://colt4.pages.dev e https://colt4.pages.dev/admin. Catálogo conectado vazio permanece vazio. A arara aceita vestuário compatível; looks e editorial podem exibir acessórios. O adaptador Supabase local e seus testes foram preservados para os dados existentes.
 
 ## Executar
 
@@ -39,8 +39,9 @@ npm run db:env
 - `src/domain/`: contratos, validação, apresentação e pedido em centavos BRL. São 7 tabelas com constraints, índices, ciclos, atributos e RLS. O seed Neon não contém produtos; o seed Supabase local contém 3 camisetas ilustrativas.
 - Admin: categorias/campos, produtos, variantes/estoque, imagens/ordem, publicação, conteúdo JSON e configurações. Campos dependem da categoria e do escopo. Arquive produtos antes de alterar suas definições.
 - Imagens: múltiplas, JPG/PNG/WebP até 10 MB; conversão no navegador para WebP até 2048 px. No Neon, publicar copia para o bucket privado `catalog-public`; a API controla leitura e prévia. Arquivar primeiro oculta os registros e depois remove cópias. Falhas de publicação têm compensação. O adaptador Supabase legado mantém URLs assinadas para rascunhos. Mídia já baixada não pode ser recolhida.
-- Para experiência imersiva: categoria `camisetas`, cor `preto`, `imersivo=true`, modelagem regular/oversized/cropped e imagens ordenadas em frente (0), costas (1), look (2). Outros produtos aparecem apenas no catálogo/detalhes. A vitrine não inventa camisetas para preencher a arara.
-- WhatsApp é configurável; sem número, há prévia sem envio. Variante, quantidade, preço e estoque são verificados; nenhum estoque é reservado e não existe checkout.
+- Exposição: `site_content.storefront_display` guarda slots ordenados com IDs de produto/mídia e posição focal. Arara até 10, looks/editorial até 8 cada. Seleções vazias são respeitadas; a vitrine não preenche lacunas com fotos demonstrativas. Catálogo normal mantém todos os produtos publicados. A API valida referências e impede apagar uma foto ainda selecionada.
+- WhatsApp tem fonte única em Configurações da loja. O número oficial foi aplicado uma vez, sem alterar as demais configurações. `scripts/configure-whatsapp.mjs` não participa do build e recusa sobrescrever um número futuro diferente. Sem número ou em demo, há prévia sem contato real.
+- O carrinho usa `cult_four_cart_v1`, sincroniza abas e persiste apenas itens. Dados do cliente ficam na memória. A finalização reconsulta preços/estoque e bloqueia mudanças até revisão. Abrir WhatsApp mantém os itens; nenhum estoque é reservado e não existe pagamento online.
 - A vitrine consulta sem identidade administrativa, mesmo com o proprietário logado. No Neon, a API valida a sessão e RLS consulta a lista privada de administradores. O adaptador Supabase legado usa `getUser` e `app_metadata.role=admin`. Build recusa chaves secretas em `VITE_*`.
 
 ## Verificar
@@ -49,8 +50,15 @@ npm run db:env
 Instale Chromium com `npx playwright install chromium` ou defina `CHROMIUM_PATH`.
 Com stack local: `npm run db:status`, `npm run test:integration` e `npm run test:live` (usuários/dados temporários com limpeza). Testes SQL usam PostgreSQL/PGlite com papéis reais; integração e navegador usam Auth/REST/Storage Supabase reais. Capturas em `.local/`. CI em `.github/workflows/ci.yml`; `test:live` fecha o servidor Vite após sucesso ou falha para liberar o job.
 
-Validação da migração: 26 testes unitários/SQL, 12 de regressão/demo, 2 fluxos de navegador da nova API, 3 integrações e 2 fluxos legados com Supabase local, além de 2 testes com serviços Neon remotos reais. Typecheck e builds de frontend/Functions aprovados. Os testes remotos usam e removem dados temporários.
+## Uso da vitrine e do carrinho
 
-Homologação em `colt4.pages.dev`: login/logout administrativo, categorias/campos, produtos, variantes/estoque, upload, publicação, arquivamento, mídia privada e bloqueio de visitante/usuário comum/origem externa. Arara, frente/costas, autoplay e lente verificados em 375/768/1440 px. WhatsApp permanece demonstrativo. Dados temporários removidos; o catálogo aguarda produtos reais. Cloudflare Pages e Neon permanecem nos planos gratuitos.
+1. Salve o produto, abra **Variantes e imagens**, cadastre estoque, envie as fotos e publique.
+2. Em **Exibição na vitrine**, inclua o produto na seção desejada, selecione fotos pelas miniaturas e ajuste o enquadramento. A arara exige frente e costas diferentes. Use **Salvar/publicar vitrine**; novas fotos de produto publicado são publicadas antes da troca.
+3. Em **Conteúdo → Vitrine**, reordene pelos botões, troque fotos ou retire posições. Retirar da seção não arquiva o produto; seleções vazias permanecem vazias. Para excluir uma foto selecionada, retire-a primeiro da vitrine.
+4. O cliente escolhe variante e quantidade, adiciona à sacola e revisa os itens. **Finalizar compra → Validar pedido** consulta o catálogo novamente; alterações de preço exigem confirmação. Só **Comprar pelo WhatsApp** abre a mensagem preparada, sem enviá-la automaticamente. Frete e disponibilidade final são combinados com a loja.
+
+A OP-005 é entregue na branch `feat/storefront-curation-cart`; publicação em produção depende de autorização específica. Cloudflare Pages e Neon permanecem nos planos gratuitos.
+
+Validação OP-005: 36 testes unitários/SQL, 12 de regressão/demo, 4 fluxos de navegador da API, 3 integrações e 2 fluxos legados locais; mais 2 testes em serviços Neon reais isolados. Verificados 375/768/1440 px, troca de mídia, estados vazios, persistência entre abas, revisão de preço/estoque e link WhatsApp interceptado sem envio. A branch Neon temporária foi removida.
 
 Limitações visuais da OP-001 e prompts das imagens continuam em [public/assets/README.md](public/assets/README.md): wordmark substituível, fotografias ilustrativas e projeção/refração aproximadas.

@@ -12,3 +12,4 @@ export function purchaseLink(name:string,size:string,price:string,phone=config.w
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 // Layer scale: header 20; navigation 30; modal 50; notification 60.
+export function formatWhatsApp(phone:string){const digits=phone.replace(/\D/g,'');return /^55\d{11}$/.test(digits)?`(${digits.slice(2,4)}) ${digits.slice(4,9)}-${digits.slice(9)}`:digits;}

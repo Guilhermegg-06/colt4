@@ -2,6 +2,7 @@ import { emptySnapshot,schemas } from '../src/domain/contracts';
 import type { CatalogProduct,ProductImage,Snapshot,TableName } from '../src/domain/contracts';
 import { HttpError } from './ports';
 import type { Database,ObjectStore,Row,Statement } from './ports';
+import {pruneDisplay,validateDisplay,referencedImages} from '../src/domain/display';
 export const tables=Object.keys(schemas) as TableName[];
 export class Catalog {
   constructor(private readonly db:Database,private readonly storage:ObjectStore,private readonly userId:string){}
@@ -9,7 +10,8 @@ export class Catalog {
   async list(table:TableName){return this.query(`select * from public.${table} limit 1000`);}
   async snapshot():Promise<Snapshot>{
     const data=await this.db.batch(this.userId,tables.map(t=>({text:`select * from public.${t} limit 1000`})));
-    const result=emptySnapshot();tables.forEach((t,i)=>Object.assign(result,{[t]:data[i]}));return result;
+    const result=emptySnapshot();tables.forEach((t,i)=>Object.assign(result,{[t]:data[i]}));
+    if(!this.userId)result.site_content=result.site_content.map(row=>row.section_key==='storefront_display'?{...row,content:pruneDisplay(row.content,result)}:row);return result;
   }
   private async one(table:TableName,id:string){const row=(await this.query(`select * from public.${table} where id=$1`,[id]))[0];if(!row)throw new HttpError(404,'Registro não encontrado.');return row;}
   private write(table:TableName,body:Row,id?:string):Statement{
@@ -21,6 +23,9 @@ export class Catalog {
   }
   async save(table:TableName,input:unknown,id?:string):Promise<Row>{
     const body={...schemas[table].parse(input)} as Row;
+    if(table==='site_content'&&body.section_key==='storefront_display'){
+      try{body.content=validateDisplay(body.content,await this.snapshot());}catch(error){throw new HttpError(400,error instanceof Error?error.message:'Configuração da vitrine inválida.');}
+    }
     if(table==='product_images'){
       if(!id)throw new HttpError(400,'Use o envio de imagens para criar a mídia.');
       const old=await this.one(table,id);
@@ -65,6 +70,10 @@ export class Catalog {
   }
   async remove(table:TableName,id:string){
     await this.one(table,id);
+    if(table==='product_images'){
+      const content=await this.query("select content from site_content where section_key='storefront_display'");
+      if(content.some(row=>referencedImages(row.content).has(id)))throw new HttpError(409,'Retire esta foto da vitrine antes de excluí-la.');
+    }
     let images:ProductImage[]=[];
     if(table==='products')await this.setStatus(id,'archived');
     if(table==='product_variants')await this.query('update product_variants set active=false where id=$1',[id]);

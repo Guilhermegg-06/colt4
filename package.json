@@ -12,7 +12,7 @@
     "test:unit": "vitest run --config vitest.config.ts",
     "test:e2e": "playwright test",
     "test:api-browser": "node scripts/test-api-browser.mjs",
-    "test:neon": "vitest run --config vitest.neon.config.ts",
+    "test:neon": "node scripts/neon-qa.mjs",
     "test:edge": "node scripts/test-edge.mjs",
     "build:functions": "wrangler pages functions build --outdir .local/pages-worker --minify",
     "admin:credentials": "node scripts/admin-credentials.mjs --show",

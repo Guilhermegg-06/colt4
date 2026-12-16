@@ -5,6 +5,7 @@ export type Product = {
   description: string; availability: 'Disponível' | 'Indisponível';
   fit: string; sizes: readonly string[]; silhouette: 'regular' | 'oversized' | 'cropped';
   imageMode?:'atlas'|'photo'; categoryId?:string; record?:CatalogProduct; variants?:ProductVariant[]; attributes?:AttributeValues;
+  slotId?:string; focal?:{front?:{x:number;y:number};back?:{x:number;y:number};look?:{x:number;y:number}};
 };
 const images = { front:'/assets/black-tee-atlas.webp', back:'/assets/black-tee-atlas.webp', look:'/assets/looks-atlas.webp' };
 export const products: readonly Product[] = [
