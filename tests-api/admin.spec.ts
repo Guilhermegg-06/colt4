@@ -102,7 +102,12 @@ test('lojista escolhe e substitui fotos; cliente revisa variantes, persiste e fi
   await shop.getByRole('button',{name:'Limpar carrinho',exact:true}).click();await shop.getByRole('button',{name:'Cancelar limpeza'}).click();await expect(shop.locator('.cart-item')).toHaveCount(3);await shop.getByRole('button',{name:'Limpar carrinho',exact:true}).click();await shop.getByRole('button',{name:'Confirmar limpeza'}).click();await expect(shop.getByText('Seu carrinho está vazio.')).toBeVisible();await expect(second.getByRole('button',{name:'Abrir carrinho, 0 unidades'})).toBeVisible();
   await backend(`/admin/products/${tee.id}/status`,'POST',{status:'archived'});await shop.keyboard.press('Escape');await shop.reload();await expect(shop.locator('.rail-piece')).toHaveCount(0);await expect(shop.getByRole('button',{name:'Ver Camiseta curada',exact:true})).toHaveCount(0);
   await expect(shop.getByRole('button',{name:'Próximo look',exact:true})).toBeDisabled();await expect(shop.getByRole('button',{name:'Próxima imagem editorial',exact:true})).toBeDisabled();
-  await page.getByRole('link',{name:'Conteúdo',exact:true}).click();for(const name of ['Retirar da arara','Retirar dos looks','Retirar do editorial'])while(await full.getByRole('button',{name,exact:true}).count())await full.getByRole('button',{name,exact:true}).first().click();await full.getByRole('button',{name:'Salvar/publicar vitrine'}).click();await expect(full.getByRole('status')).toHaveText('Vitrine publicada.');
+  await page.getByRole('link',{name:'Conteúdo',exact:true}).click();await expect(full).toBeVisible();await expect(full.locator('.curation-slot')).toHaveCount(5);
+  for(const name of ['Retirar da arara','Retirar dos looks','Retirar do editorial']){
+    const buttons=full.getByRole('button',{name,exact:true});let count=await buttons.count();
+    while(count){await buttons.first().click();await expect(buttons).toHaveCount(--count);}
+  }
+  await full.getByRole('button',{name:'Salvar/publicar vitrine'}).click();await expect(full.getByRole('status')).toHaveText('Vitrine publicada.');
   await shop.reload();await expect(shop.locator('#provador,#editorial')).toHaveCount(0);await expect(shop.locator('.catalog-product')).toHaveCount(1);await expect(shop.locator('nav a[href="#provador"],nav a[href="#editorial"]')).toHaveCount(0);await shop.screenshot({path:'.local/op005-curated-empty.png',fullPage:true});await second.close();
 });
 
