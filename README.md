@@ -4,7 +4,7 @@ React/TypeScript/Vite/Tailwind. Vitrine OP-001 preservada; administração lazy 
 
 ## Neon + Cloudflare Pages
 
-Backend comercial em `functions/api/` e `server/`: PostgreSQL Neon, Better Auth e Object Storage, com chamadas pela API `/api`. O projeto Neon exclusivo está no Free. A conexão dessa versão ao Pages ainda depende da configuração dos segredos e do deploy integrado.
+Backend comercial em `functions/api/` e `server/`: PostgreSQL Neon, Better Auth e Object Storage, com chamadas pela API `/api`. Projeto Neon exclusivo no Free, conectado à produção do Cloudflare Pages por segredos protegidos.
 
 - Frontend: `VITE_API_BASE=/api`. Nenhuma credencial privada usa prefixo `VITE_`.
 - Functions: configure as sete variáveis de `.dev.vars.example` como segredos do Pages. A conexão `DATABASE_URL` usa `cult_four_api`, sem propriedade das tabelas nem bypass de RLS. O banco autoriza administradores por `private.admin_users`.
@@ -12,7 +12,8 @@ Backend comercial em `functions/api/` e `server/`: PostgreSQL Neon, Better Auth 
 - Cadastro público e provedor social padrão bloqueados. Sessão em cookie HttpOnly, Secure e SameSite=Strict; escrita exige origem autorizada, sessão validada no Neon e permissão no banco.
 - Os dois buckets são privados. A API libera imagens de produtos publicados; arquivar retira o acesso público imediatamente. Imagens são WebP de até 10 MB, com limite de corpo também aplicado no servidor.
 - A credencial inicial do administrador está criptografada pelo Windows em `.local/cult-four-admin.dpapi`. No mesmo usuário do Windows, `npm run admin:credentials` mostra os dados no seu terminal. Não publique nem envie essa saída ao chat. Nenhuma senha existente foi redefinida.
-- Validação: `npm run test:unit`, `npm run test:e2e`, `npm run test:api-browser`, `npm run typecheck`, `npm run build` e `npm run build:functions`. O teste de interface da API usa PostgreSQL/PGlite e Auth/Storage controlados. `npm run test:neon` usa serviços Neon reais com dados descartáveis e exige a configuração privada em `.local/`; não roda na CI.
+- Validação: `npm run test:unit`, `npm run test:e2e`, `npm run test:api-browser`, `npm run typecheck`, `npm run build`, `npm run build:functions` e `npm run test:edge`. O teste de interface da API usa PostgreSQL/PGlite e Auth/Storage controlados. O teste edge executa a API compilada em workerd e verifica autenticação, bloqueio de redirects e acesso anônimo. `npm run test:neon` usa serviços Neon reais com dados descartáveis e exige a configuração privada em `.local/`; não roda na CI.
+- O runtime usa `fetch_redirect_error` para recusar redirecionamentos de autenticação. Mantenha essa opção ao alterar a data de compatibilidade do Cloudflare.
 
 A vitrine e o admin públicos estão em https://colt4.pages.dev e https://colt4.pages.dev/admin. Catálogo conectado vazio permanece vazio; arara e looks só usam camisetas compatíveis cadastradas. O adaptador Supabase local e seus testes foram preservados para os dados existentes.
 

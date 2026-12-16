@@ -4,7 +4,7 @@ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const tokenPattern=/^[a-zA-Z0-9_.%~-]{1,2048}$/;
 export class Auth {
   readonly cookieName:string;
-  constructor(private readonly env:Env,private readonly db:Database,private readonly upstream:typeof fetch){this.cookieName=env.APP_ORIGIN.startsWith('https:')?'__Host-cult_session':'cult_session_dev';}
+  constructor(private readonly env:Env,private readonly db:Database,private readonly upstream:typeof fetch){this.upstream=upstream.bind(globalThis);this.cookieName=env.APP_ORIGIN.startsWith('https:')?'__Host-cult_session':'cult_session_dev';}
   token(request:Request){const value=request.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(`${this.cookieName}=`))?.slice(this.cookieName.length+1);return value&&tokenPattern.test(value)?value:null;}
   cookie(token:string,clear=false){return `${this.cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${clear?0:604800}${this.env.APP_ORIGIN.startsWith('https:')?'; Secure':''}`;}
   private async normalized(user:Row){

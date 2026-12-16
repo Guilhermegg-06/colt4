@@ -23,5 +23,6 @@ jobs:
       - run: npm run test:live
       - run: npm run build
       - run: npm run build:functions
+      - run: npm run test:edge
       - if: always()
         run: npm run db:stop

@@ -1,5 +1,6 @@
 {
   "name": "colt4",
   "pages_build_output_dir": "./dist",
-  "compatibility_date": "2026-12-14"
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": ["fetch_redirect_error"]
 }
