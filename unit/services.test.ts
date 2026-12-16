@@ -1,7 +1,8 @@
 import { describe,it,expect,vi } from 'vitest';
 import { requireAdmin } from '../src/services/auth';
 import { buildOrder } from '../src/domain/order';
-import { toDisplayProduct, immersiveProducts } from '../src/domain/presentation';
+import { toDisplayProduct } from '../src/domain/presentation';
+import {deriveDisplay} from '../src/domain/display';
 import { demoSnapshot } from '../src/services/demo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 describe('autorização e contrato de vitrine',()=>{
@@ -21,11 +22,11 @@ describe('autorização e contrato de vitrine',()=>{
     expect(()=>buildOrder(p,{...v,product_id:'other'},1,'')).toThrow();
     expect(buildOrder(p,v,1,'').url).toBeNull();
   });
-  it('arara aceita só camisetas compatíveis e não mistura categorias',()=>{
-    const s=demoSnapshot();expect(immersiveProducts(s)).toHaveLength(3);
+  it('curadoria mantém a seleção sem inserir automaticamente produtos de outras categorias',()=>{
+    const s=demoSnapshot();expect(deriveDisplay(s,undefined,true).rail).toHaveLength(10);
     s.products.push({...s.products[0],id:'watch',category_id:s.categories.find(c=>c.slug==='relogios')!.id});
-    expect(immersiveProducts(s)).toHaveLength(3);
-    const p=toDisplayProduct(s.products[0],s);expect(p.variants).toHaveLength(4);expect(p.price).toBe(129);
+    expect(deriveDisplay(s,undefined,true).rail).toHaveLength(10);
+    const p=toDisplayProduct(s.products[0],s,undefined,true);expect(p.variants).toHaveLength(4);expect(p.price).toBe(129);
     const noStock={...s,product_variants:[]};expect(toDisplayProduct(s.products[0],noStock).availability).toBe('Indisponível');
   });
 });

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { products, looks, railProducts } from '../src/data';
 import { purchaseLink } from '../src/config';
+import {reviewDemoOrder} from './cart-helper';
 
 test('catálogo limitado e WhatsApp codificado com modo demo seguro',()=>{
   expect(products).toHaveLength(3);
@@ -34,11 +35,11 @@ for(const width of [375,768,1440])test(`experiência real em ${width}px`,async({
   await page.getByRole('button',{name:'Ver costas',exact:true}).click();
   await expect(page.getByRole('button',{name:'Ver frente',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'G',exact:true}).click();
-  await page.getByRole('button',{name:'Simular pedido no WhatsApp'}).click();
-  await expect(page.getByText('Prévia do pedido')).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('tamanho G');
-  expect(context.pages()).toHaveLength(1);
   await page.screenshot({path:`.local/mvp-${width}-product.png`});
+  await page.getByRole('button',{name:'Adicionar ao carrinho',exact:true}).click();await reviewDemoOrder(page);
+  await expect(page.getByRole('status',{name:'Prévia do pedido'})).toContainText('tamanho G');
+  expect(context.pages()).toHaveLength(1);
+  await page.screenshot({path:`.local/mvp-${width}-cart.png`});
   await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.locator('#provador').scrollIntoViewIfNeeded();
   await page.getByRole('button',{name:'Look 3: Curto',exact:true}).click();

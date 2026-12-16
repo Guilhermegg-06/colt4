@@ -9,6 +9,7 @@ import './style.css';
 import { lazy, Suspense } from 'react';
 import App from './App';
 import { StoreProvider } from './services/storefront';
+import {CartProvider} from './services/cart';
 const Admin=lazy(()=>import('./admin/Admin'));
 const adminRoute=window.location.pathname==='/admin'||window.location.pathname.startsWith('/admin/');
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><MotionConfig reducedMotion="user"><LazyMotion features={domAnimation}>{adminRoute?<Suspense fallback={<p role="status">Carregando administração…</p>}><Admin/></Suspense>:<StoreProvider><App/></StoreProvider>}</LazyMotion></MotionConfig></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><MotionConfig reducedMotion="user"><LazyMotion features={domAnimation}>{adminRoute?<Suspense fallback={<p role="status">Carregando administração…</p>}><Admin/></Suspense>:<StoreProvider><CartProvider><App/></CartProvider></StoreProvider>}</LazyMotion></MotionConfig></React.StrictMode>);

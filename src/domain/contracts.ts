@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {storefrontDisplaySchema} from './display';
 const uuid=z.string().uuid();
 const text=z.string().trim().min(1).max(200);
 const slug=z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(120);
@@ -11,7 +12,7 @@ export const attributeSchema=z.object({id:uuid.optional(),category_id:uuid,key:z
 export const productSchema=z.object({id:uuid.optional(),category_id:uuid,name:text,slug,description:z.string().max(10000).default(''),brand:text.default('CULT FOUR'),price_cents:cents,promotional_price_cents:cents.nullable().default(null),attributes:attrs.default({}),status:statusSchema.default('draft'),featured:z.boolean().default(false),created_at:z.string().optional(),updated_at:z.string().optional()}).refine(v=>v.promotional_price_cents===null||v.promotional_price_cents<=v.price_cents,'Promoção não pode superar o preço');
 export const variantSchema=z.object({id:uuid.optional(),product_id:uuid,sku:z.string().trim().regex(/^[A-Za-z0-9_-]+$/).max(100),attributes:attrs.default({}),price_cents:cents.nullable().default(null),stock_quantity:z.number().int().min(0).max(2147483647).default(0),active:z.boolean().default(true)});
 export const imageSchema=z.object({id:uuid.optional(),product_id:uuid,variant_id:uuid.nullable().default(null),storage_path:z.string().max(500).refine(v=>/^(catalog-drafts|catalog-public)\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.webp$/.test(v)||/^local\/[a-z0-9-]+\.webp$/.test(v),'Caminho de mídia inválido'),alt_text:z.string().trim().min(1).max(500),sort_order:order});
-export const contentSchema=z.object({id:uuid.optional(),section_key:z.string().regex(/^[a-z][a-z0-9_]*$/).max(100),content:z.record(z.string(),z.json()),status:statusSchema.default('draft'),sort_order:order,updated_at:z.string().optional()});
+export const contentSchema=z.object({id:uuid.optional(),section_key:z.string().regex(/^[a-z][a-z0-9_]*$/).max(100),content:z.record(z.string(),z.json()),status:statusSchema.default('draft'),sort_order:order,updated_at:z.string().optional()}).superRefine((value,ctx)=>{if(value.section_key==='storefront_display'&&!storefrontDisplaySchema.safeParse(value.content).success)ctx.addIssue({code:'custom',path:['content'],message:'Confira a configuração visual da vitrine.'});});
 export const settingsSchema=z.object({id:uuid.optional(),brand_name:text,logo_path:z.string().max(500).nullable().default(null).refine(v=>v===null||v===''||/^(catalog-public|local)\/[a-zA-Z0-9/_.-]+$/.test(v)&&!v.includes('..'),'Logo deve ser mídia publicada'),whatsapp:z.string().regex(/^(?:\d{10,15})?$/).default(''),instagram:z.union([z.literal(''),z.url().refine(v=>v.startsWith('https://'),'Use HTTPS')]).default('')});
 export type Category=z.infer<typeof categorySchema>&{id:string};
 export type CategoryAttribute=z.infer<typeof attributeSchema>&{id:string};
